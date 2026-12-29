@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ArrowUpRight, Lock } from 'lucide-react';
-import { PROJECTS } from '../data/seed';
+import { CURRENT_ROLES, PROJECTS } from '../data/seed';
 import type { ProjectCategory, ProjectItem } from '../types';
 
 type TabFilter = 'All' | ProjectCategory;
@@ -72,9 +72,58 @@ export function ProjectsSection() {
           </div>
         </div>
 
+        {/* Currently Working With */}
+        <div className="mt-14">
+          <div className="mb-4 flex items-center gap-3 text-[11px] uppercase tracking-[0.16em] text-[#7F8B9C]">
+            <span>Currently Working At</span>
+            <span className="h-px flex-1 bg-[#1F2632]" aria-hidden="true" />
+          </div>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            {CURRENT_ROLES.map((studio) => (
+              <article
+                key={studio.id}
+                className="flex h-full flex-col justify-between rounded-sm border border-[#2C3545] bg-[#12161D] p-6 sm:p-8 transition-colors hover:border-[#3B82F6]"
+              >
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="rounded-sm border border-[#2C3545] bg-[#171C25] px-2.5 py-1 text-[10px] uppercase tracking-wider text-[#F3F5F8]">
+                      {studio.role}
+                    </span>
+                    <span className="inline-flex items-center gap-2 text-[10px] uppercase tracking-wider text-[#A1ABBB]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#3B82F6]" aria-hidden="true" />
+                      {studio.statusLabel}
+                    </span>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h3 className="font-display text-2xl font-bold tracking-tight text-[#F3F5F8]">
+                      {studio.organization}
+                    </h3>
+                    <p className="text-xs leading-[1.8] text-[#A1ABBB]">
+                      {studio.description}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-6 border-t border-[#1F2632] pt-4">
+                  <a
+                    href={studio.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-[#A1ABBB] transition-colors hover:text-[#60A5FA]"
+                  >
+                    Visit Website
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+
         {/* Lead / Featured Animation Project */}
         {showLeadBanner && leadProject && (
-          <div className="mt-14">
+          <div className="mt-12">
             <div className="mb-4 flex items-center gap-3 text-[11px] uppercase tracking-[0.16em] text-[#7F8B9C]">
               <span>Lead Animation Credit</span>
               <span className="h-px flex-1 bg-[#1F2632]" aria-hidden="true" />

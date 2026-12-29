@@ -3,11 +3,33 @@ import type {
   PricingTier,
   ProjectItem,
   SiteSettings,
+  StudioRole,
   TestimonialItem,
   VideoItem,
 } from '../types';
 
 export const DISCORD_HANDLE = 'dev.akshat';
+
+export const CURRENT_ROLES: StudioRole[] = [
+  {
+    id: 'role-growth-acquisitions',
+    organization: 'Growth Acquisitions',
+    role: 'HR & Animator',
+    url: 'https://growthacq.pages.dev/',
+    description:
+      'People operations and character animation at a Roblox game portfolio studio spanning 21 titles.',
+    statusLabel: 'Current',
+  },
+  {
+    id: 'role-willzic-productions',
+    organization: 'Willzic Productions',
+    role: 'Chief Officer',
+    url: 'https://willzic.productions/',
+    description:
+      'Executive oversight across live ops, analytics, thumbnails, and QA testing for Roblox games.',
+    statusLabel: 'Current',
+  },
+];
 
 export const DEFAULT_SETTINGS: SiteSettings = {
   discordWebhookUrl: '',

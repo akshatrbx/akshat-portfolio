@@ -42,7 +42,7 @@ export function Footer({ availability, onOpenAdmin }: FooterProps) {
                 aria-hidden="true"
               />
               {availability === 'open'
-                ? 'Now Available — All projects completed. Open for Animation & Dev commissions.'
+                ? 'Now Available — Currently at Growth Acquisitions & Willzic Productions. Open for Animation & Dev commissions.'
                 : 'Commissions Currently Closed — Waitlist inquiries welcome.'}
             </div>
 

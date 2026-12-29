@@ -59,6 +59,15 @@ export interface NetworkContact {
   org?: string;
 }
 
+export interface StudioRole {
+  id: string;
+  organization: string;
+  role: string;
+  url: string;
+  description: string;
+  statusLabel: string;
+}
+
 export type AvailabilityStatus = 'open' | 'closed';
 
 export interface SiteSettings {
