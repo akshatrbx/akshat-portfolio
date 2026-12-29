@@ -84,10 +84,32 @@ export function setAdminAuthenticated(authed: boolean): void {
   }
 }
 
-export function getExpectedAdminPassword(): string {
+// SHA-256 hash of the configured admin password (avoids storing plaintext in repo).
+// NOTE: Client-side auth on static GitHub Pages is a UI gate only, not true server security.
+const DEFAULT_ADMIN_PASSWORD_SHA256 =
+  '22f9396093131e887d0c26d0b984b8cad8a9031a460ff54a024fde8517a97018';
+
+async function sha256Hex(input: string): Promise<string> {
+  const data = new TextEncoder().encode(input);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+export async function verifyAdminPassword(candidate: string): Promise<boolean> {
   const envPwd =
     typeof import.meta.env.VITE_ADMIN_PASSWORD === 'string'
       ? import.meta.env.VITE_ADMIN_PASSWORD.trim()
       : '';
-  return envPwd || 'akshat-studio-demo';
+  if (envPwd) {
+    return candidate === envPwd;
+  }
+
+  try {
+    const hash = await sha256Hex(candidate);
+    return hash === DEFAULT_ADMIN_PASSWORD_SHA256;
+  } catch {
+    return false;
+  }
 }

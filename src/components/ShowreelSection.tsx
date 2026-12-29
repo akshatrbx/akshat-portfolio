@@ -106,19 +106,21 @@ export function ShowreelSection({ videos, onOpenAdmin }: ShowreelSectionProps) {
                   </p>
                 </div>
 
-                {!video.isStarterPlaceholder && video.url && (
-                  <div className="mt-5 border-t border-[#1F2632] pt-4">
-                    <a
-                      href={video.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-[#A1ABBB] transition-colors hover:text-[#60A5FA]"
-                    >
-                      Source Link
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  </div>
-                )}
+                {!video.isStarterPlaceholder &&
+                  video.url &&
+                  !video.url.startsWith('idb://') && (
+                    <div className="mt-5 border-t border-[#1F2632] pt-4">
+                      <a
+                        href={video.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-[#A1ABBB] transition-colors hover:text-[#60A5FA]"
+                      >
+                        Source Link
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
+                  )}
               </div>
             </article>
           ))}

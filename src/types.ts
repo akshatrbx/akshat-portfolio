@@ -1,4 +1,4 @@
-export type VideoPlatform = 'YouTube' | 'Streamable' | 'Google Drive' | 'X' | 'Veed';
+export type VideoPlatform = 'YouTube' | 'Streamable' | 'Google Drive' | 'X' | 'Veed' | 'Upload';
 
 export type VideoCategory = 'Combat' | 'R6' | 'R15' | 'Movement' | 'Cutscene' | 'Showreel';
 
@@ -12,6 +12,9 @@ export interface VideoItem {
   featured: boolean;
   isStarterPlaceholder?: boolean;
   metaLabel?: string;
+  localFileName?: string;
+  localFileSize?: number;
+  localMimeType?: string;
   createdAt: string;
 }
 
@@ -77,10 +80,11 @@ export interface InquiryLog {
 }
 
 export interface ParsedVideoEmbed {
-  kind: 'iframe' | 'external' | 'placeholder';
+  kind: 'iframe' | 'external' | 'local' | 'placeholder';
   embedUrl: string | null;
   externalUrl: string | null;
   detectedPlatform: VideoPlatform | null;
   videoId: string | null;
   thumbnailUrl: string | null;
+  localBlobKey?: string | null;
 }

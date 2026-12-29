@@ -65,7 +65,7 @@ npm run preview
 
 Copy `.env.example` to `.env` if you want to customize defaults locally:
 
-- `VITE_ADMIN_PASSWORD` (default demo password: `akshat-studio-demo`)
+- `VITE_ADMIN_PASSWORD` (optional override; hashed check is configured by default)
 - `VITE_DISCORD_WEBHOOK_URL` (optional pre-configured webhook URL)
 
 > **Important before deploying publicly:** Variables prefixed with `VITE_` and client-side `localStorage` state run in the browser. For real multi-device public production, move admin authentication, showcase/inquiry persistence, and the Discord Webhook `POST` request behind a secure server-side API endpoint (e.g., serverless function or backend server).
