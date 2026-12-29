@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* 60% Primary: Deep Obsidian Charcoal */
+  --color-obsidian: #090b0e;
+  --color-obsidian-soft: #0d1015;
+
+  /* 30% Secondary: Elevated Dark Slate & Hairline Borders */
+  --color-slate-card: #12161d;
+  --color-slate-elevated: #171c25;
+  --color-slate-border: #1f2632;
+  --color-slate-border-strong: #2c3545;
+
+  /* Neutral Text (WCAG AA >= 4.5:1 verified against obsidian & slate-card) */
+  --color-ink-primary: #f3f5f8;
+  --color-ink-secondary: #a1abbb;
+  --color-ink-muted: #7f8b9c;
+
+  /* 10% Accent: Cool Electric Blue (STRICT usage: CTAs, active nav, visit highlights, hover) */
+  --color-electric: #3b82f6;
+  --color-electric-cta: #2563eb;
+  --color-electric-cta-hover: #1d4ed8;
+  --color-electric-text: #60a5fa;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-obsidian);
+    color: var(--color-ink-primary);
+    font-family: var(--font-mono);
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-obsidian);
+    color: var(--color-ink-primary);
+    font-family: var(--font-mono);
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.03em;
+  }
+}
+
+/* Subtle cinema-grading hairline grid for empty/starter video preview frames only */
+.cinema-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Minimal scrollbar matching dark studio aesthetic */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #090b0e;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1f2632;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #2c3545;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
