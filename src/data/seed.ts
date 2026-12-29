@@ -23,10 +23,10 @@ export const CURRENT_ROLES: StudioRole[] = [
   {
     id: 'role-willzic-productions',
     organization: 'Willzic Productions',
-    role: 'Chief Officer',
+    role: 'Acquisition Officer',
     url: 'https://willzic.productions/',
     description:
-      'Executive oversight across live ops, analytics, thumbnails, and QA testing for Roblox games.',
+      'Acquisitions and studio partnerships across live ops, analytics, thumbnails, and QA testing for Roblox games.',
     statusLabel: 'Current',
   },
 ];
