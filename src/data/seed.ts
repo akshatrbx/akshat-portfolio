@@ -9,6 +9,9 @@ import type {
 } from '../types';
 
 export const DISCORD_HANDLE = 'dev.akshat';
+export const YOUTUBE_HANDLE = '@RealAkshatrbx';
+export const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@RealAkshatrbx';
+export const YOUTUBE_CHANNEL_ID = 'UCpu5e64Qrx1XB77Sh_mMCLw';
 
 export const CURRENT_ROLES: StudioRole[] = [
   {
@@ -37,48 +40,97 @@ export const DEFAULT_SETTINGS: SiteSettings = {
 };
 
 /**
- * Default starter items covering YouTube (Showreel Video), X (Featured Clip), and Veed (Edited Clip).
- * Each uses a clean cinema-suite poster until replaced with a live video URL in /admin.
+ * Live public showcase videos synced from Akshat's YouTube channel (@RealAkshatrbx).
+ * Additional YouTube, Streamable, Google Drive, Veed, or X links can be managed in #/admin.
  */
 export const DEFAULT_VIDEOS: VideoItem[] = [
   {
-    id: 'starter-yt-showreel',
-    title: 'Showreel Video',
+    id: 'yt-dzMMJzkUZ20',
+    title: 'Fighting',
     platform: 'YouTube',
-    url: 'https://www.youtube.com/watch?v=SHOWREEL_ID',
-    category: 'Showreel',
-    description:
-      'Primary 2026 animation compilation covering R6/R15 combat combos, movement cycles, and cinematic character sequences.',
-    featured: true,
-    isStarterPlaceholder: true,
-    metaLabel: '60 FPS · R6 / R15 · YouTube',
-    createdAt: '2026-12-20T10:00:00.000Z',
-  },
-  {
-    id: 'starter-x-clip',
-    title: 'Featured Clip',
-    platform: 'X',
-    url: 'https://x.com/devakshat/status/FEATURED_CLIP',
+    url: 'https://www.youtube.com/watch?v=dzMMJzkUZ20',
     category: 'Combat',
     description:
-      'Short-form combat choreography preview featuring anticipation frames, snappy hit-stop timing, and clean follow-through.',
-    featured: false,
-    isStarterPlaceholder: true,
-    metaLabel: 'COMBAT · R6 RIG · X',
-    createdAt: '2026-12-18T14:30:00.000Z',
+      'Combat choreography and impact timing showcase from @RealAkshatrbx.',
+    featured: true,
+    createdAt: '2027-01-01T05:06:43.000Z',
   },
   {
-    id: 'starter-veed-clip',
-    title: 'Edited Clip',
-    platform: 'Veed',
-    url: 'https://www.veed.io/view/EDITED_CLIP',
+    id: 'yt-gw47ttaR0_A',
+    title: 'Kicks',
+    platform: 'YouTube',
+    url: 'https://www.youtube.com/watch?v=gw47ttaR0_A',
+    category: 'Combat',
+    description:
+      'Kick combo animation clip focusing on anticipation, follow-through, and clean silhouettes.',
+    featured: false,
+    createdAt: '2027-01-01T05:08:06.000Z',
+  },
+  {
+    id: 'yt-rZFKvQdJh6s',
+    title: 'Animation',
+    platform: 'YouTube',
+    url: 'https://www.youtube.com/watch?v=rZFKvQdJh6s',
+    category: 'Showreel',
+    description:
+      'Character animation sample showcasing smooth posing and responsive motion.',
+    featured: false,
+    createdAt: '2027-01-01T05:04:36.000Z',
+  },
+  {
+    id: 'yt-_OATuO62l8U',
+    title: 'Running',
+    platform: 'YouTube',
+    url: 'https://www.youtube.com/watch?v=_OATuO62l8U',
     category: 'Movement',
     description:
-      'Cut and timed movement reel showcasing responsive idle-to-sprint transitions, directional dashes, and rig polish.',
+      'Locomotion run cycle built for clean, readable in-game Roblox movement.',
     featured: false,
-    isStarterPlaceholder: true,
-    metaLabel: 'MOVEMENT · R15 RIG · VEED',
-    createdAt: '2026-12-15T09:15:00.000Z',
+    createdAt: '2027-01-01T05:02:39.000Z',
+  },
+  {
+    id: 'yt-wBIJiUIokzU',
+    title: 'Dance',
+    platform: 'YouTube',
+    url: 'https://www.youtube.com/watch?v=wBIJiUIokzU',
+    category: 'Movement',
+    description:
+      'Emote and dance animation loop with snappy rhythm and full-body weight.',
+    featured: false,
+    createdAt: '2027-01-01T05:05:52.000Z',
+  },
+  {
+    id: 'yt-D4tK2gX5yeo',
+    title: 'UI Animation and UI',
+    platform: 'YouTube',
+    url: 'https://www.youtube.com/watch?v=D4tK2gX5yeo',
+    category: 'UI',
+    description:
+      'Interface layout and motion polish combining technical UI scripting with clean animation.',
+    featured: false,
+    createdAt: '2027-01-01T05:09:51.000Z',
+  },
+  {
+    id: 'yt-YHjJDOD3IsY',
+    title: 'Practices',
+    platform: 'YouTube',
+    url: 'https://www.youtube.com/watch?v=YHjJDOD3IsY',
+    category: 'R6',
+    description:
+      'Character motion practice reel exploring timing, spacing, and rig control.',
+    featured: false,
+    createdAt: '2027-01-01T05:08:43.000Z',
+  },
+  {
+    id: 'yt-v1J2BM1nTc8',
+    title: 'VFX and Animation (Past Sample)',
+    platform: 'YouTube',
+    url: 'https://www.youtube.com/watch?v=v1J2BM1nTc8',
+    category: 'Cutscene',
+    description:
+      'Past combined clip. Currently focused on Animation & Technical Dev only (no longer taking VFX commissions).',
+    featured: false,
+    createdAt: '2027-01-01T05:10:44.000Z',
   },
 ];
 

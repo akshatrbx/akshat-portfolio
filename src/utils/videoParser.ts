@@ -89,19 +89,6 @@ export function parseVideoEmbed(
 ): ParsedVideoEmbed {
   const trimmed = rawUrl.trim();
 
-  if (trimmed.startsWith('idb://') && !isStarterPlaceholder) {
-    const key = trimmed.slice('idb://'.length).trim();
-    return {
-      kind: 'local',
-      embedUrl: null,
-      externalUrl: null,
-      detectedPlatform: 'Upload',
-      videoId: key || null,
-      thumbnailUrl: null,
-      localBlobKey: key || null,
-    };
-  }
-
   if (!trimmed || isStarterPlaceholder || !isSafeHttpUrl(trimmed)) {
     return {
       kind: 'placeholder',

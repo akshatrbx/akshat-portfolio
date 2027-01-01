@@ -2,6 +2,10 @@
 
 High-converting, dark cinema-suite portfolio website built for **Akshat (`dev.akshat`)** with React, TypeScript, Vite, and Tailwind CSS.
 
+- **Live (Netlify):** https://akshatportfoliorbx.netlify.app/
+- **Live (GitHub Pages):** https://akshatrbx.github.io/akshat-portfolio/
+- **YouTube Showcase:** https://www.youtube.com/@RealAkshatrbx
+
 ## Design System
 
 - **60-30-10 Color System**: Deep obsidian charcoal (`#090B0E` / `#0D1015`), elevated dark slate surfaces (`#12161D` / `#171C25`) with subtle 1px borders (`#1F2632`), and electric blue (`#2563EB` / `#60A5FA`) reserved for primary CTAs, active nav/tab states, key visit-count highlights, and hover states.

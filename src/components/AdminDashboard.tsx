@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   ArrowDown,
@@ -15,8 +15,6 @@ import {
   Send,
   Star,
   Trash2,
-  Upload,
-  X,
 } from 'lucide-react';
 import type {
   AvailabilityStatus,
@@ -26,21 +24,13 @@ import type {
   VideoItem,
   VideoPlatform,
 } from '../types';
-import {
-  detectPlatformFromUrl,
-  parseVideoEmbed,
-} from '../utils/videoParser';
+import { detectPlatformFromUrl, parseVideoEmbed } from '../utils/videoParser';
 import { isValidDiscordWebhookUrl, sendTestWebhook } from '../utils/discord';
 import {
   isAdminAuthenticated,
   setAdminAuthenticated,
   verifyAdminPassword,
 } from '../utils/storage';
-import {
-  deleteVideoBlob,
-  formatFileSize,
-  saveVideoBlob,
-} from '../utils/videoDb';
 import { VideoFrame } from './VideoFrame';
 
 interface AdminDashboardProps {
@@ -54,18 +44,9 @@ interface AdminDashboardProps {
 }
 
 type AdminTab = 'videos' | 'settings' | 'inquiries';
-type SourceMode = 'link' | 'upload';
 
-const PLATFORMS: VideoPlatform[] = [
-  'YouTube',
-  'Streamable',
-  'Google Drive',
-  'Veed',
-  'X',
-  'Upload',
-];
-const CATEGORIES: VideoCategory[] = ['Combat', 'R6', 'R15', 'Movement', 'Cutscene', 'Showreel'];
-const MAX_UPLOAD_BYTES = 250 * 1024 * 1024; // 250 MB safety cap for browser IndexedDB
+const PLATFORMS: VideoPlatform[] = ['YouTube', 'Streamable', 'Google Drive', 'Veed', 'X'];
+const CATEGORIES: VideoCategory[] = ['Combat', 'R6', 'R15', 'Movement', 'Cutscene', 'Showreel', 'UI'];
 
 export function AdminDashboard({
   videos,
@@ -84,20 +65,14 @@ export function AdminDashboard({
 
   // Video CRUD state
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [sourceMode, setSourceMode] = useState<SourceMode>('link');
   const [title, setTitle] = useState('');
   const [platform, setPlatform] = useState<VideoPlatform>('YouTube');
   const [url, setUrl] = useState('');
   const [category, setCategory] = useState<VideoCategory>('Combat');
   const [description, setDescription] = useState('');
   const [featured, setFeatured] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [selectedFilePreviewUrl, setSelectedFilePreviewUrl] = useState<string | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
-  const [savingVideo, setSavingVideo] = useState(false);
   const [videoFeedback, setVideoFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Settings state
   const [webhookInput, setWebhookInput] = useState(settings.discordWebhookUrl);
@@ -108,51 +83,24 @@ export function AdminDashboard({
   const [testingWebhook, setTestingWebhook] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; msg: string } | null>(null);
 
-  // Clean up object URL for selected unsaved file preview
-  useEffect(() => {
-    if (!selectedFile) {
-      setSelectedFilePreviewUrl(null);
-      return;
-    }
-    const objUrl = URL.createObjectURL(selectedFile);
-    setSelectedFilePreviewUrl(objUrl);
-    return () => {
-      URL.revokeObjectURL(objUrl);
-    };
-  }, [selectedFile]);
-
-  // Live preview descriptor for the add/edit video form
   const previewVideo: VideoItem = useMemo(
     () => ({
       id: editingId ?? 'preview',
-      title: title.trim() || selectedFile?.name.replace(/\.[^.]+$/, '') || 'Embed Preview',
-      platform: sourceMode === 'upload' ? 'Upload' : platform,
-      url:
-        sourceMode === 'upload'
-          ? selectedFile
-            ? 'idb://preview'
-            : url.trim()
-          : url.trim(),
+      title: title.trim() || 'Embed Preview',
+      platform,
+      url: url.trim(),
       category,
       description,
       featured,
-      isStarterPlaceholder:
-        sourceMode === 'upload'
-          ? !selectedFile && !url.trim().startsWith('idb://')
-          : url.trim().length === 0,
+      isStarterPlaceholder: url.trim().length === 0,
       createdAt: new Date().toISOString(),
     }),
-    [editingId, title, selectedFile, sourceMode, platform, url, category, description, featured]
+    [editingId, title, platform, url, category, description, featured]
   );
 
   const parsedPreview = useMemo(
-    () =>
-      parseVideoEmbed(
-        previewVideo.url,
-        previewVideo.platform,
-        previewVideo.isStarterPlaceholder
-      ),
-    [previewVideo]
+    () => parseVideoEmbed(url, platform, url.trim().length === 0),
+    [url, platform]
   );
 
   const handleLogin = async (e: FormEvent) => {
@@ -178,15 +126,12 @@ export function AdminDashboard({
 
   const resetVideoForm = () => {
     setEditingId(null);
-    setSourceMode('link');
     setTitle('');
     setPlatform('YouTube');
     setUrl('');
     setCategory('Combat');
     setDescription('');
     setFeatured(false);
-    setSelectedFile(null);
-    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const handleUrlChange = (val: string) => {
@@ -197,40 +142,7 @@ export function AdminDashboard({
     }
   };
 
-  const acceptUploadedFile = (file: File | null | undefined) => {
-    if (!file) return;
-    if (!file.type.startsWith('video/') && !/\.(mp4|webm|mov|m4v|ogg)$/i.test(file.name)) {
-      setVideoFeedback({
-        kind: 'err',
-        text: 'Please choose a valid video file (.mp4, .webm, .mov, .m4v, or .ogg).',
-      });
-      return;
-    }
-    if (file.size > MAX_UPLOAD_BYTES) {
-      setVideoFeedback({
-        kind: 'err',
-        text: `File is ${formatFileSize(file.size)}. Please keep direct browser uploads under 250 MB.`,
-      });
-      return;
-    }
-
-    setSelectedFile(file);
-    setPlatform('Upload');
-    setSourceMode('upload');
-    setVideoFeedback(null);
-    if (!title.trim()) {
-      setTitle(file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '));
-    }
-  };
-
-  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    acceptUploadedFile(file);
-  };
-
-  const handleSaveVideo = async (e: FormEvent) => {
+  const handleSaveVideo = (e: FormEvent) => {
     e.preventDefault();
     setVideoFeedback(null);
 
@@ -239,121 +151,62 @@ export function AdminDashboard({
       return;
     }
 
-    setSavingVideo(true);
+    const cleanUrl = url.trim();
+    const isPlaceholder = cleanUrl.length === 0;
 
-    try {
-      const targetId = editingId ?? `vid-${Date.now()}`;
-      let finalUrl = url.trim();
-      let finalPlatform: VideoPlatform = sourceMode === 'upload' ? 'Upload' : platform;
-      let isPlaceholder = false;
-      let localMeta: Pick<VideoItem, 'localFileName' | 'localFileSize' | 'localMimeType'> = {};
-
-      if (sourceMode === 'upload') {
-        if (selectedFile) {
-          await saveVideoBlob(targetId, selectedFile);
-          finalUrl = `idb://${targetId}`;
-          finalPlatform = 'Upload';
-          localMeta = {
-            localFileName: selectedFile.name,
-            localFileSize: selectedFile.size,
-            localMimeType: selectedFile.type || 'video/mp4',
+    if (editingId) {
+      const updated = videos.map((item) => {
+        if (item.id === editingId) {
+          return {
+            ...item,
+            title: title.trim(),
+            platform,
+            url: cleanUrl,
+            category,
+            description: description.trim(),
+            featured,
+            isStarterPlaceholder: isPlaceholder,
+            metaLabel: isPlaceholder
+              ? `${category.toUpperCase()} · ${platform.toUpperCase()}`
+              : undefined,
           };
-        } else if (finalUrl.startsWith('idb://')) {
-          const existing = videos.find((v) => v.id === editingId);
-          localMeta = {
-            localFileName: existing?.localFileName,
-            localFileSize: existing?.localFileSize,
-            localMimeType: existing?.localMimeType,
-          };
-        } else {
-          setVideoFeedback({
-            kind: 'err',
-            text: 'Select a video file from your PC before saving.',
-          });
-          setSavingVideo(false);
-          return;
         }
-      } else {
-        isPlaceholder = finalUrl.length === 0;
-        // If replacing an uploaded video with a pasted link, clean up the old blob
-        if (editingId) {
-          const existing = videos.find((v) => v.id === editingId);
-          if (existing?.url.startsWith('idb://')) {
-            await deleteVideoBlob(existing.url.slice('idb://'.length)).catch(() => {});
-          }
-        }
-      }
-
-      if (editingId) {
-        const updated = videos.map((item) => {
-          if (item.id === editingId) {
-            return {
-              ...item,
-              title: title.trim(),
-              platform: finalPlatform,
-              url: finalUrl,
-              category,
-              description: description.trim(),
-              featured,
-              isStarterPlaceholder: isPlaceholder,
-              metaLabel: isPlaceholder
-                ? `${category.toUpperCase()} · ${finalPlatform.toUpperCase()}`
-                : sourceMode === 'upload'
-                ? `PC UPLOAD · ${formatFileSize(localMeta.localFileSize)}`
-                : undefined,
-              ...localMeta,
-            };
-          }
-          return featured ? { ...item, featured: false } : item;
-        });
-        onUpdateVideos(updated);
-        setVideoFeedback({ kind: 'ok', text: `Updated "${title.trim()}".` });
-      } else {
-        const newItem: VideoItem = {
-          id: targetId,
-          title: title.trim(),
-          platform: finalPlatform,
-          url: finalUrl,
-          category,
-          description: description.trim(),
-          featured,
-          isStarterPlaceholder: isPlaceholder,
-          metaLabel: isPlaceholder
-            ? `${category.toUpperCase()} · ${finalPlatform.toUpperCase()}`
-            : sourceMode === 'upload'
-            ? `PC UPLOAD · ${formatFileSize(localMeta.localFileSize)}`
-            : undefined,
-          ...localMeta,
-          createdAt: new Date().toISOString(),
-        };
-        const base = featured ? videos.map((v) => ({ ...v, featured: false })) : videos;
-        onUpdateVideos([newItem, ...base]);
-        setVideoFeedback({ kind: 'ok', text: `Added "${newItem.title}".` });
-      }
-
-      resetVideoForm();
-      window.setTimeout(() => setVideoFeedback(null), 4000);
-    } catch (err) {
-      setVideoFeedback({
-        kind: 'err',
-        text: err instanceof Error ? err.message : 'Failed to save video.',
+        return featured ? { ...item, featured: false } : item;
       });
-    } finally {
-      setSavingVideo(false);
+      onUpdateVideos(updated);
+      setVideoFeedback({ kind: 'ok', text: `Updated "${title.trim()}".` });
+    } else {
+      const newItem: VideoItem = {
+        id: `vid-${Date.now()}`,
+        title: title.trim(),
+        platform,
+        url: cleanUrl,
+        category,
+        description: description.trim(),
+        featured,
+        isStarterPlaceholder: isPlaceholder,
+        metaLabel: isPlaceholder
+          ? `${category.toUpperCase()} · ${platform.toUpperCase()}`
+          : undefined,
+        createdAt: new Date().toISOString(),
+      };
+      const base = featured ? videos.map((v) => ({ ...v, featured: false })) : videos;
+      onUpdateVideos([newItem, ...base]);
+      setVideoFeedback({ kind: 'ok', text: `Added "${newItem.title}".` });
     }
+
+    resetVideoForm();
+    window.setTimeout(() => setVideoFeedback(null), 4000);
   };
 
   const handleEdit = (item: VideoItem) => {
     setEditingId(item.id);
-    const isLocal = item.platform === 'Upload' || item.url.startsWith('idb://');
-    setSourceMode(isLocal ? 'upload' : 'link');
     setTitle(item.title);
     setPlatform(item.platform);
     setUrl(item.isStarterPlaceholder ? '' : item.url);
     setCategory(item.category);
     setDescription(item.description);
     setFeatured(item.featured);
-    setSelectedFile(null);
     setVideoFeedback(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -375,12 +228,7 @@ export function AdminDashboard({
     onUpdateVideos(copy);
   };
 
-  const handleDelete = async (id: string) => {
-    const target = videos.find((item) => item.id === id);
-    if (target?.url.startsWith('idb://')) {
-      await deleteVideoBlob(target.url.slice('idb://'.length)).catch(() => {});
-    }
-
+  const handleDelete = (id: string) => {
     const next = videos.filter((item) => item.id !== id);
     if (next.length > 0 && !next.some((v) => v.featured)) {
       next[0] = { ...next[0], featured: true };
@@ -425,7 +273,6 @@ export function AdminDashboard({
     URL.revokeObjectURL(href);
   };
 
-  // Password Gate Screen (no plaintext password displayed)
   if (!authed) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#090B0E] px-6 py-16">
@@ -449,8 +296,9 @@ export function AdminDashboard({
               Admin Sign In
             </h1>
             <p className="text-xs leading-relaxed text-[#A1ABBB]">
-              Manage showcase videos, direct PC uploads, hero showreel selection,
-              Discord webhook URL, availability badge, and recent commission logs.
+              Manage showcase video links (YouTube, Streamable, Google Drive, Veed, X),
+              hero showreel selection, Discord webhook URL, availability badge, and
+              recent commission logs.
             </p>
           </div>
 
@@ -491,8 +339,8 @@ export function AdminDashboard({
           </form>
 
           <p className="border-t border-[#1F2632] pt-4 text-[11px] leading-relaxed text-[#7F8B9C]">
-            Static GitHub Pages hosting uses client-side verification only. Move auth
-            and storage behind a backend API for production multi-device access.
+            Static hosting uses client-side verification only. Move auth and storage
+            behind a backend API for production multi-device access.
           </p>
         </div>
       </div>
@@ -501,7 +349,6 @@ export function AdminDashboard({
 
   return (
     <div className="min-h-screen bg-[#090B0E] text-[#F3F5F8]">
-      {/* Admin Top Header */}
       <header className="sticky top-0 z-30 border-b border-[#1F2632] bg-[#0D1015]/95 backdrop-blur-md">
         <div className="mx-auto flex h-18 max-w-[1280px] items-center justify-between gap-4 px-6 sm:px-8 lg:px-12">
           <div className="flex items-center gap-4">
@@ -531,16 +378,14 @@ export function AdminDashboard({
       </header>
 
       <main className="mx-auto max-w-[1280px] px-6 py-12 sm:px-8 lg:px-12 lg:py-16">
-        {/* Production reminder */}
         <div className="mb-10 rounded-sm border border-[#1F2632] bg-[#12161D] px-5 py-4 text-[11px] leading-relaxed text-[#7F8B9C]">
-          Links, settings, and inquiries save in <code className="text-[#A1ABBB]">localStorage</code>;
-          videos uploaded directly from your PC save in browser{' '}
-          <code className="text-[#A1ABBB]">IndexedDB</code> (up to 250 MB per file).
-          For other visitors worldwide to view clips on GitHub Pages, paste a hosted
-          YouTube / Streamable / Google Drive / Veed URL.
+          Default showcase videos load directly from{' '}
+          <code className="text-[#A1ABBB]">@RealAkshatrbx</code> on YouTube. Changes
+          made here persist in browser <code className="text-[#A1ABBB]">localStorage</code>.
+          To publish new permanent links to all visitors, add them to{' '}
+          <code className="text-[#A1ABBB]">src/data/seed.ts</code> and push to GitHub.
         </div>
 
-        {/* Admin Tabs */}
         <div className="mb-10 flex flex-wrap gap-2 border-b border-[#1F2632] pb-5">
           {[
             { id: 'videos' as AdminTab, label: `Video Manager (${videos.length})` },
@@ -565,11 +410,9 @@ export function AdminDashboard({
           })}
         </div>
 
-        {/* TAB 1: VIDEO MANAGER */}
         {activeTab === 'videos' && (
           <div className="space-y-14">
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-              {/* Add / Edit form */}
               <form
                 onSubmit={handleSaveVideo}
                 className="space-y-5 rounded-sm border border-[#1F2632] bg-[#12161D] p-7 lg:col-span-7"
@@ -589,41 +432,6 @@ export function AdminDashboard({
                   )}
                 </div>
 
-                {/* Source mode switcher: Paste Link vs Upload from PC */}
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSourceMode('link');
-                      if (platform === 'Upload') setPlatform('YouTube');
-                      setSelectedFile(null);
-                    }}
-                    className={`inline-flex items-center justify-center gap-2 rounded-sm border px-4 py-3 text-xs uppercase tracking-wider transition-colors ${
-                      sourceMode === 'link'
-                        ? 'border-[#3B82F6] bg-[#171C25] text-[#60A5FA]'
-                        : 'border-[#1F2632] bg-[#090B0E] text-[#A1ABBB] hover:border-[#2C3545] hover:text-[#F3F5F8]'
-                    }`}
-                  >
-                    <Film className="h-3.5 w-3.5" />
-                    Paste Link
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSourceMode('upload');
-                      setPlatform('Upload');
-                    }}
-                    className={`inline-flex items-center justify-center gap-2 rounded-sm border px-4 py-3 text-xs uppercase tracking-wider transition-colors ${
-                      sourceMode === 'upload'
-                        ? 'border-[#3B82F6] bg-[#171C25] text-[#60A5FA]'
-                        : 'border-[#1F2632] bg-[#090B0E] text-[#A1ABBB] hover:border-[#2C3545] hover:text-[#F3F5F8]'
-                    }`}
-                  >
-                    <Upload className="h-3.5 w-3.5" />
-                    Upload from PC
-                  </button>
-                </div>
-
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <div className="space-y-2">
                     <label
@@ -639,6 +447,46 @@ export function AdminDashboard({
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
                       placeholder="e.g. R6 Katana Combo Reel"
+                      className="w-full rounded-sm border border-[#1F2632] bg-[#090B0E] px-4 py-3 text-xs text-[#F3F5F8] placeholder-[#7F8B9C]/60 focus:border-[#3B82F6] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label
+                      htmlFor="vidPlatform"
+                      className="block text-[11px] uppercase tracking-wider text-[#A1ABBB]"
+                    >
+                      Platform
+                    </label>
+                    <select
+                      id="vidPlatform"
+                      value={platform}
+                      onChange={(e) => setPlatform(e.target.value as VideoPlatform)}
+                      className="w-full rounded-sm border border-[#1F2632] bg-[#090B0E] px-4 py-3 text-xs text-[#F3F5F8] focus:border-[#3B82F6] focus:outline-none"
+                    >
+                      {PLATFORMS.map((p) => (
+                        <option key={p} value={p} className="bg-[#090B0E]">
+                          {p}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+                  <div className="space-y-2 sm:col-span-2">
+                    <label
+                      htmlFor="vidUrl"
+                      className="block text-[11px] uppercase tracking-wider text-[#A1ABBB]"
+                    >
+                      Video URL (Auto-Embeds)
+                    </label>
+                    <input
+                      id="vidUrl"
+                      type="url"
+                      value={url}
+                      onChange={(e) => handleUrlChange(e.target.value)}
+                      placeholder="YouTube, Streamable, or Google Drive link..."
                       className="w-full rounded-sm border border-[#1F2632] bg-[#090B0E] px-4 py-3 text-xs text-[#F3F5F8] placeholder-[#7F8B9C]/60 focus:border-[#3B82F6] focus:outline-none"
                     />
                   </div>
@@ -664,129 +512,6 @@ export function AdminDashboard({
                     </select>
                   </div>
                 </div>
-
-                {sourceMode === 'link' ? (
-                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-                    <div className="space-y-2 sm:col-span-2">
-                      <label
-                        htmlFor="vidUrl"
-                        className="block text-[11px] uppercase tracking-wider text-[#A1ABBB]"
-                      >
-                        Video URL (Auto-Embeds)
-                      </label>
-                      <input
-                        id="vidUrl"
-                        type="url"
-                        value={url}
-                        onChange={(e) => handleUrlChange(e.target.value)}
-                        placeholder="YouTube, Streamable, or Google Drive link..."
-                        className="w-full rounded-sm border border-[#1F2632] bg-[#090B0E] px-4 py-3 text-xs text-[#F3F5F8] placeholder-[#7F8B9C]/60 focus:border-[#3B82F6] focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <label
-                        htmlFor="vidPlatform"
-                        className="block text-[11px] uppercase tracking-wider text-[#A1ABBB]"
-                      >
-                        Platform
-                      </label>
-                      <select
-                        id="vidPlatform"
-                        value={platform}
-                        onChange={(e) => {
-                          const next = e.target.value as VideoPlatform;
-                          setPlatform(next);
-                          if (next === 'Upload') setSourceMode('upload');
-                        }}
-                        className="w-full rounded-sm border border-[#1F2632] bg-[#090B0E] px-4 py-3 text-xs text-[#F3F5F8] focus:border-[#3B82F6] focus:outline-none"
-                      >
-                        {PLATFORMS.map((p) => (
-                          <option key={p} value={p} className="bg-[#090B0E]">
-                            {p}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="video/mp4,video/webm,video/quicktime,video/ogg,.mp4,.webm,.mov,.m4v,.ogg"
-                      className="hidden"
-                      onChange={(e) => acceptUploadedFile(e.target.files?.[0])}
-                    />
-
-                    <div
-                      onDragOver={(e) => {
-                        e.preventDefault();
-                        setIsDragging(true);
-                      }}
-                      onDragLeave={() => setIsDragging(false)}
-                      onDrop={handleDrop}
-                      onClick={() => fileInputRef.current?.click()}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          fileInputRef.current?.click();
-                        }
-                      }}
-                      className={`flex cursor-pointer flex-col items-center justify-center gap-3 rounded-sm border border-dashed px-6 py-9 text-center transition-colors ${
-                        isDragging
-                          ? 'border-[#3B82F6] bg-[#171C25]'
-                          : 'border-[#2C3545] bg-[#090B0E] hover:border-[#3B82F6]'
-                      }`}
-                    >
-                      <Upload className="h-6 w-6 text-[#7F8B9C]" />
-                      {selectedFile ? (
-                        <div className="space-y-1">
-                          <p className="text-xs font-medium text-[#F3F5F8]">
-                            {selectedFile.name}
-                          </p>
-                          <p className="text-[11px] text-[#60A5FA]">
-                            {formatFileSize(selectedFile.size)} · Ready to save
-                          </p>
-                        </div>
-                      ) : url.startsWith('idb://') ? (
-                        <div className="space-y-1">
-                          <p className="text-xs font-medium text-[#F3F5F8]">
-                            Existing PC upload attached
-                          </p>
-                          <p className="text-[11px] text-[#7F8B9C]">
-                            Click or drag a new video file to replace it
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="space-y-1">
-                          <p className="text-xs font-medium text-[#F3F5F8]">
-                            Click to choose a video from your PC or drag &amp; drop here
-                          </p>
-                          <p className="text-[11px] text-[#7F8B9C]">
-                            MP4, WebM, MOV, M4V, or OGG (max 250 MB · stored in this browser)
-                          </p>
-                        </div>
-                      )}
-                    </div>
-
-                    {selectedFile && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedFile(null);
-                          if (fileInputRef.current) fileInputRef.current.value = '';
-                        }}
-                        className="inline-flex items-center gap-1.5 text-[11px] text-[#A1ABBB] hover:text-[#F3F5F8]"
-                      >
-                        <X className="h-3 w-3" />
-                        Remove selected file
-                      </button>
-                    )}
-                  </div>
-                )}
 
                 <div className="space-y-2">
                   <label
@@ -827,44 +552,28 @@ export function AdminDashboard({
 
                 <button
                   type="submit"
-                  disabled={savingVideo}
-                  className="inline-flex items-center gap-2 rounded-sm bg-[#2563EB] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-[#1D4ED8] disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-sm bg-[#2563EB] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-[#1D4ED8]"
                 >
-                  {savingVideo ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Saving...
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="h-4 w-4" />
-                      {editingId ? 'Save Changes' : 'Add Video'}
-                    </>
-                  )}
+                  <Plus className="h-4 w-4" />
+                  {editingId ? 'Save Changes' : 'Add Video'}
                 </button>
               </form>
 
-              {/* Live embed preview pane */}
               <div className="space-y-4 rounded-sm border border-[#1F2632] bg-[#12161D] p-7 lg:col-span-5">
                 <div className="flex items-center justify-between border-b border-[#1F2632] pb-4">
                   <h3 className="font-display text-lg font-bold text-[#F3F5F8]">
-                    Live Preview
+                    Live Embed Preview
                   </h3>
                   <span className="text-[10px] uppercase tracking-wider text-[#7F8B9C]">
-                    {selectedFilePreviewUrl || parsedPreview.kind === 'local'
-                      ? 'PC Video Ready'
-                      : parsedPreview.kind === 'iframe'
+                    {parsedPreview.kind === 'iframe'
                       ? 'Auto-Parsed'
                       : parsedPreview.kind === 'external'
                       ? 'External Link'
-                      : 'Waiting for media'}
+                      : 'Waiting for URL'}
                   </span>
                 </div>
 
-                <VideoFrame
-                  video={previewVideo}
-                  previewObjectUrl={selectedFilePreviewUrl}
-                />
+                <VideoFrame video={previewVideo} />
 
                 {parsedPreview.embedUrl && (
                   <div className="space-y-1.5 rounded-sm border border-[#1F2632] bg-[#090B0E] p-3.5 text-[11px]">
@@ -876,17 +585,15 @@ export function AdminDashboard({
                 )}
 
                 <p className="text-[11px] leading-relaxed text-[#7F8B9C]">
-                  Upload MP4/WebM/MOV directly from your PC (stored in this browser via
-                  IndexedDB), or paste YouTube (<code className="text-[#A1ABBB]">watch</code>,{' '}
+                  Supports YouTube (<code className="text-[#A1ABBB]">watch</code>,{' '}
                   <code className="text-[#A1ABBB]">youtu.be</code>,{' '}
                   <code className="text-[#A1ABBB]">shorts</code>), Streamable, Google
                   Drive (<code className="text-[#A1ABBB]">/view</code> →{' '}
-                  <code className="text-[#A1ABBB]">/preview</code>), Veed, or X links.
+                  <code className="text-[#A1ABBB]">/preview</code>), Veed, and X links.
                 </p>
               </div>
             </div>
 
-            {/* Existing video list */}
             <div className="space-y-5">
               <h2 className="font-display text-2xl font-bold text-[#F3F5F8]">
                 Manage Existing Videos
@@ -905,7 +612,6 @@ export function AdminDashboard({
                       className="flex flex-col justify-between gap-5 rounded-sm border border-[#1F2632] bg-[#12161D] p-5 lg:flex-row lg:items-center"
                     >
                       <div className="flex items-start gap-4 sm:items-center">
-                        {/* Thumbnail / platform badge */}
                         <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-sm border border-[#1F2632] bg-[#090B0E]">
                           {parsed.thumbnailUrl ? (
                             <img
@@ -915,11 +621,7 @@ export function AdminDashboard({
                             />
                           ) : (
                             <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-[10px] uppercase tracking-wider text-[#7F8B9C]">
-                              {item.platform === 'Upload' ? (
-                                <Upload className="h-4 w-4" />
-                              ) : (
-                                <Film className="h-4 w-4" />
-                              )}
+                              <Film className="h-4 w-4" />
                               {item.platform}
                             </div>
                           )}
@@ -936,25 +638,13 @@ export function AdminDashboard({
                                 Featured Hero
                               </span>
                             )}
-                            {item.isStarterPlaceholder && (
-                              <span className="rounded-sm border border-[#2C3545] bg-[#0D1015] px-2 py-0.5 text-[10px] uppercase tracking-wider text-[#7F8B9C]">
-                                Starter Slot
-                              </span>
-                            )}
-                            {item.platform === 'Upload' && item.localFileSize && (
-                              <span className="rounded-sm border border-[#2C3545] bg-[#0D1015] px-2 py-0.5 text-[10px] uppercase tracking-wider text-[#A1ABBB]">
-                                {formatFileSize(item.localFileSize)}
-                              </span>
-                            )}
                           </div>
                           <p className="text-[11px] text-[#A1ABBB]">
                             {item.platform} · {item.category}
-                            {item.localFileName ? ` · ${item.localFileName}` : ''}
                           </p>
                         </div>
                       </div>
 
-                      {/* Actions */}
                       <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
@@ -1002,7 +692,7 @@ export function AdminDashboard({
                           <div className="flex items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={() => void handleDelete(item.id)}
+                              onClick={() => handleDelete(item.id)}
                               className="rounded-sm bg-[#2563EB] px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-white hover:bg-[#1D4ED8]"
                             >
                               Confirm
@@ -1034,7 +724,6 @@ export function AdminDashboard({
           </div>
         )}
 
-        {/* TAB 2: WEBHOOK & AVAILABILITY */}
         {activeTab === 'settings' && (
           <div className="max-w-3xl space-y-8">
             <form
@@ -1162,7 +851,6 @@ export function AdminDashboard({
           </div>
         )}
 
-        {/* TAB 3: INQUIRIES LOG */}
         {activeTab === 'inquiries' && (
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">

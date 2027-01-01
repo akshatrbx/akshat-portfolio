@@ -2,7 +2,7 @@ import { DEFAULT_SETTINGS, DEFAULT_VIDEOS } from '../data/seed';
 import type { InquiryLog, SiteSettings, VideoItem } from '../types';
 
 const KEYS = {
-  videos: 'akshat_portfolio_videos_v1',
+  videos: 'akshat_portfolio_videos_v2',
   settings: 'akshat_portfolio_settings_v1',
   inquiries: 'akshat_portfolio_inquiries_v1',
   adminAuth: 'akshat_portfolio_admin_session_v1',

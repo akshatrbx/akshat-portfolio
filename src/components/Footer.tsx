@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Check, Copy } from 'lucide-react';
-import { DISCORD_HANDLE } from '../data/seed';
+import { ArrowUpRight, Check, Copy } from 'lucide-react';
+import { DISCORD_HANDLE, YOUTUBE_CHANNEL_URL, YOUTUBE_HANDLE } from '../data/seed';
 import type { AvailabilityStatus } from '../types';
 
 interface FooterProps {
@@ -17,7 +17,6 @@ export function Footer({ availability, onOpenAdmin }: FooterProps) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2200);
     } catch {
-      // Fallback for restricted clipboard contexts
       const input = document.createElement('input');
       input.value = DISCORD_HANDLE;
       document.body.appendChild(input);
@@ -52,24 +51,36 @@ export function Footer({ availability, onOpenAdmin }: FooterProps) {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={handleCopyDiscord}
-            className="inline-flex shrink-0 items-center justify-center gap-3 rounded-sm border border-[#2C3545] bg-[#12161D] px-5 py-3.5 text-xs text-[#F3F5F8] transition-colors hover:border-[#3B82F6] hover:text-[#60A5FA]"
-            aria-label={`Copy Discord handle ${DISCORD_HANDLE}`}
-          >
-            {copied ? (
-              <>
-                <Check className="h-4 w-4 text-[#60A5FA]" />
-                Copied: {DISCORD_HANDLE}
-              </>
-            ) : (
-              <>
-                <Copy className="h-4 w-4 text-[#7F8B9C]" />
-                Discord: <span className="font-semibold">{DISCORD_HANDLE}</span>
-              </>
-            )}
-          </button>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <a
+              href={YOUTUBE_CHANNEL_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 rounded-sm border border-[#2C3545] bg-[#12161D] px-4 py-3.5 text-xs text-[#F3F5F8] transition-colors hover:border-[#3B82F6] hover:text-[#60A5FA]"
+            >
+              YouTube: <span className="font-semibold">{YOUTUBE_HANDLE}</span>
+              <ArrowUpRight className="h-3.5 w-3.5 text-[#7F8B9C]" />
+            </a>
+
+            <button
+              type="button"
+              onClick={handleCopyDiscord}
+              className="inline-flex items-center justify-center gap-3 rounded-sm border border-[#2C3545] bg-[#12161D] px-5 py-3.5 text-xs text-[#F3F5F8] transition-colors hover:border-[#3B82F6] hover:text-[#60A5FA]"
+              aria-label={`Copy Discord handle ${DISCORD_HANDLE}`}
+            >
+              {copied ? (
+                <>
+                  <Check className="h-4 w-4 text-[#60A5FA]" />
+                  Copied: {DISCORD_HANDLE}
+                </>
+              ) : (
+                <>
+                  <Copy className="h-4 w-4 text-[#7F8B9C]" />
+                  Discord: <span className="font-semibold">{DISCORD_HANDLE}</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-4 text-[11px] text-[#7F8B9C]">
